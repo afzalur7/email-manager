@@ -60,7 +60,8 @@ or SMTP inboxes you sign in with, and the app keeps its own records.
   `PGUSER` and `PGPASSWORD`.
 - **Linux.** The app is written and run on Linux. The background service
   described under [Keep it running](#keep-it-running) is a systemd one.
-- **A public address for tracking**, optional. Without it, emails go out
+- **A public address for tracking**, optional: a domain name you can manage
+  at Cloudflare, if you follow the steps given here. Without it, emails go out
   unchanged and nothing is counted; see [Open and click tracking](#open-and-click-tracking).
 
 ## Install
@@ -280,19 +281,132 @@ each email row, and all of it in the CSV export. A campaign's report also
 carries a **Bought** mark you set by hand on a recipient — the one thing the
 app cannot see for itself.
 
-- The public address is whatever `TRACKING_ORIGIN` is set to. It has to lead
-  back to this computer; one way is a Cloudflare Tunnel (a `cloudflared`
-  config such as `~/.cloudflared/email-manager.yml`, run as a user service so
-  that it starts on boot). Only the two counting paths are open to the
-  internet; the app itself still answers only to this computer.
-- **When it works**: while this computer is on. If it is off, links in
-  already-sent emails stop working until it is back.
+### What a public address gives you
+
+The counting image and the links are fetched by the reader's mail program or
+browser, wherever in the world that person is. They can only work if they
+point at an address the whole internet can reach. A local address
+(`localhost`, `127.0.0.1`) would put dead links into people's email, so the
+app refuses it: while no public address is set, emails go out exactly as
+written and nothing is counted.
+
+With one, every campaign started from then on tells you:
+
+- **Who opened and who clicked**, on each email row: when, how many times, and
+  which link was followed.
+- **Which emails work better.** Open and click rates on the Statistics page
+  let you compare templates, groups, times of day and mailings.
+- **Nothing else is opened.** Only the two counting paths answer to the public
+  address. The app itself — which holds your mailboxes — still answers only
+  to a browser on your own computer.
+
+It costs two things, so choose with them in mind:
+
+- **Links depend on your computer.** The links in tracked emails lead through
+  it. While it is off, they stop working until it is back. Without tracking,
+  links go straight to their pages and always work.
+- **The links show your address.** In a tracked email a link reads
+  `https://email.example.com/c/…` rather than the page it leads to. So the
+  address should be a name you are glad to have in your mail.
+
+### Setting up a public address
+
+The address has to lead from the internet to the app on your computer. A
+**tunnel** does that without a port on your router and without a public IP
+address: a small program on your computer keeps a connection open to
+Cloudflare, and Cloudflare sends the requests for your address through it.
+The steps below use Cloudflare Tunnel, which is free for this. Any tunnel or
+reverse proxy you already use works as well; what matters is that
+`TRACKING_ORIGIN` is the public address that reaches the app.
+
+You need a domain name whose DNS is managed at Cloudflare (the free plan is
+enough), and a name under it for the app — here `email.example.com`.
+
+1. **Install `cloudflared`.** On Linux (x86_64):
+
+   ```bash
+   wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /tmp/cloudflared
+   sudo install /tmp/cloudflared /usr/local/bin/cloudflared && rm /tmp/cloudflared
+   ```
+
+   For other systems, see [Cloudflare's install instructions][cloudflared-install].
+
+2. **Sign in once** and pick the domain. This opens a browser window.
+
+   ```bash
+   cloudflared tunnel login
+   ```
+
+3. **Create the tunnel.** It prints a tunnel id and writes the key file
+   `~/.cloudflared/<tunnel id>.json`.
+
+   ```bash
+   cloudflared tunnel create email-manager
+   ```
+
+4. **Write the tunnel's rules** to `~/.cloudflared/email-manager.yml`. A
+   ready-made file is in
+   [`deploy/cloudflared-email-manager.yml`](deploy/cloudflared-email-manager.yml):
+   put in your tunnel id, your home folder and your address. It leads only
+   the two counting paths to the app and refuses everything else. Check it
+   without running anything:
+
+   ```bash
+   cloudflared tunnel --config ~/.cloudflared/email-manager.yml ingress validate
+   cloudflared tunnel --config ~/.cloudflared/email-manager.yml ingress rule https://email.example.com/t/check.gif
+   ```
+
+   The first must say `OK`; the second must say that the address matched the
+   rule whose service is `http://localhost:4310`.
+
+5. **Point the name at the tunnel.** This creates the DNS record.
+
+   ```bash
+   cloudflared tunnel route dns email-manager email.example.com
+   ```
+
+6. **Tell the app.** In `.env`:
+
+   ```
+   TRACKING_ORIGIN=https://email.example.com
+   ```
+
+   Restart the app after changing it.
+
+7. **Run the tunnel.**
+
+   ```bash
+   cloudflared tunnel --config ~/.cloudflared/email-manager.yml run
+   ```
+
+   To have it start with the computer, use
+   [`deploy/cloudflared-email-manager.service`](deploy/cloudflared-email-manager.service)
+   in the same way as [the app's service file](#keep-it-running).
+
+8. **Check it**, in a browser on any device:
+
+   - `https://email.example.com/t/check.gif` shows a blank page. That is the
+     counting image, served by the app: the address reaches it.
+   - `https://email.example.com/`, and anything else on the address, is
+     refused. The app refuses it by itself too, so a tunnel that forwards the
+     whole address is just as safe.
+
+From then on, every campaign started carries the counting image and links,
+and its report gains the Opened and Clicked cards.
+
+If the tunnel keeps reconnecting on a network whose IPv6 is unreliable, add
+`edge-ip-version: "4"` to the tunnel file, to connect over IPv4 only.
+
 - **How exact it is.** Clicks are exact. Opens are approximate: a reader whose
   mail program blocks images is not counted, and Apple Mail (and some others)
   load images in advance, which can count an open that never happened. Gmail
   loads images through its own computers. Treat opens as a signal, not a count.
+- **When it works**: while this computer is on. If it is off, links in
+  already-sent emails stop working until it is back.
 - Campaigns started before the address was set were not tracked — their
   reports say so.
+
+[cloudflared-install]: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
 
 ## Statistics
 
@@ -407,8 +521,9 @@ systemctl --user enable --now email-manager.service
 loginctl enable-linger "$USER"     # so it keeps running after you log out
 ```
 
-Its output goes to `data/email-manager.log`. A tunnel for tracking, if you use
-one, can run as a service the same way.
+Its output goes to `data/email-manager.log`. The tracking tunnel, if you use
+one, runs as a service the same way:
+[`deploy/cloudflared-email-manager.service`](deploy/cloudflared-email-manager.service).
 
 To run the app by hand instead, stop the service first (`systemctl --user stop
 email-manager`) and start `npm start`: only one copy can listen on the port,
@@ -446,7 +561,7 @@ The app has no login screen. It answers only to a browser on this computer.
 | `PEOPLE_DB` | The people database: candidates, contacts, schools. Read only. Default `crm_mirror`. |
 | `APP_DB` | The app's own database. Default `email_manager`, created on first start. |
 | `PUBLIC_ORIGIN` | The address the app is used at in the browser. Google and Microsoft send the browser back here after a sign-in, so it must be the address registered for its sign-in apps. Default `http://localhost:4310`. |
-| `TRACKING_ORIGIN` | The public address the counting image and links in sent emails point back at. Set it to a public address that leads to this computer — for example through a Cloudflare Tunnel. Empty or a local address means emails go out unchanged, untracked. Separate from `PUBLIC_ORIGIN` on purpose: the sign-in return address must not change. |
+| `TRACKING_ORIGIN` | The public address the counting image and links in sent emails point back at. Set it to a public address that leads to this computer — how to make one is under [Setting up a public address](#setting-up-a-public-address). Empty or a local address means emails go out unchanged, untracked. Separate from `PUBLIC_ORIGIN` on purpose: the sign-in return address must not change. |
 | `ALLOWED_HOSTS` | Extra host names the app may answer to, separated by commas. Leave empty: the app has no login screen. |
 | `BOUNCE_SCAN_MINUTES` | How often the inboxes are looked at for bounce notices. Default 10; 0 turns it off. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | This app's own Google sign-in app. |
@@ -508,5 +623,5 @@ server/            the app: sending, campaign engine, API
   http/            the API
 web/               the web interface
 test/              unit tests, end-to-end tests, the safe trial copy
-deploy/            a systemd user service file
+deploy/            systemd user service files, and a tunnel config for tracking
 ```

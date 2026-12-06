@@ -1,0 +1,24 @@
+# cloudflared as a systemd *user* service, so the tracking address works from
+# boot with no terminal open. The app's own service (email-manager.service)
+# goes in the same folder.
+#
+#   1. make sure the tunnel is set up and works when started by hand
+#      (step 7 of "Setting up a public address" in the README)
+#   2. copy this file to ~/.config/systemd/user/
+#   3. systemctl --user daemon-reload
+#      systemctl --user enable --now cloudflared-email-manager.service
+#
+# "%h" stands for your home folder.
+
+[Unit]
+Description=Cloudflare Tunnel for Email Manager tracking
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate --config %h/.cloudflared/email-manager.yml tunnel run
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

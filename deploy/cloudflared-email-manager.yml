@@ -1,0 +1,31 @@
+# The tunnel that leads from the public tracking address to Email Manager.
+#
+#   1. cloudflared tunnel login                     once: choose the domain
+#   2. cloudflared tunnel create email-manager      writes ~/.cloudflared/<tunnel id>.json
+#   3. copy this file to ~/.cloudflared/email-manager.yml and put in
+#      your tunnel id (twice), your home folder and your address
+#   4. cloudflared tunnel route dns email-manager email.example.com
+#
+# Check the rules without running anything:
+#   cloudflared tunnel --config ~/.cloudflared/email-manager.yml ingress validate
+#   cloudflared tunnel --config ~/.cloudflared/email-manager.yml ingress rule https://email.example.com/t/check.gif
+
+tunnel: <tunnel id>
+credentials-file: /home/you/.cloudflared/<tunnel id>.json
+
+# Only connect over IPv4. Leave it out unless the tunnel keeps reconnecting on
+# a network whose IPv6 is unreliable.
+# edge-ip-version: "4"
+
+ingress:
+  # Only the two counting paths lead to the app: the image (/t/…) that tells
+  # an email was opened, and the redirect (/c/…) that counts a click.
+  - hostname: email.example.com
+    path: ^/t/
+    service: http://localhost:4310
+  - hostname: email.example.com
+    path: ^/c/
+    service: http://localhost:4310
+
+  # Everything else on that address, and any other address, ends here.
+  - service: http_status:404
