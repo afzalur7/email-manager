@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local configuration (OAuth app secrets) and runtime data (encryption key, logs)
+.env
+.env.*
+!.env.example
+data/
+
+# The sign-in apps' secret files, as Google downloads them
+client_secret*.zip
+client_secret*.json
+
+# Test and scratch output
+*.log
+.DS_Store
+
+# Editor and assistant tooling state
+.zcode/

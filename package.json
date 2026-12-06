@@ -1,0 +1,37 @@
+{
+    "name": "email-manager",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Bulk email for candidates, contacts and school contacts, with round-robin sender rotation and randomized delays.",
+    "engines": {
+        "node": ">=20.6"
+    },
+    "scripts": {
+        "start": "node server/index.js",
+        "dev": "node --watch server/index.js",
+        "dev:web": "vite",
+        "build": "vite build",
+        "lint": "eslint web/src",
+        "test": "node --test test/*.test.js"
+    },
+    "dependencies": {
+        "dotenv": "^16.4.7",
+        "express": "^4.22.3",
+        "lucide-react": "^0.575.0",
+        "nodemailer": "^6.10.1",
+        "pg": "^8.23.1",
+        "quill": "^2.0.3",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1"
+    },
+    "devDependencies": {
+        "@vitejs/plugin-react": "^4.3.4",
+        "autoprefixer": "^10.4.20",
+        "eslint": "^9.39.5",
+        "eslint-plugin-react-hooks": "^5.2.0",
+        "postcss": "^8.4.49",
+        "tailwindcss": "^3.4.19",
+        "vite": "^6.4.6"
+    }
+}

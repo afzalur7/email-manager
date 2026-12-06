@@ -1,0 +1,29 @@
+# Email Manager as a systemd *user* service: it starts with the computer and
+# restarts itself if it ever stops.
+#
+#   1. make sure the folder "data" exists inside the app (the log goes there):
+#        mkdir -p ~/email-manager/data
+#   2. copy this file to ~/.config/systemd/user/
+#   3. set WorkingDirectory to where the app is, and ExecStart to your "node".
+#      Find it with:  which node
+#      (nvm and fnm keep it somewhere else than /usr/bin.)
+#   4. systemctl --user daemon-reload
+#      systemctl --user enable --now email-manager.service
+#
+# "%h" stands for your home folder.
+
+[Unit]
+Description=Email Manager
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/email-manager
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:%h/email-manager/data/email-manager.log
+StandardError=append:%h/email-manager/data/email-manager.log
+
+[Install]
+WantedBy=default.target

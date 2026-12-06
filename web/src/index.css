@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+    }
+    body {
+        @apply bg-slate-50 text-slate-900;
+    }
+    ::selection {
+        @apply bg-indigo-100 text-indigo-900;
+    }
+}
+
+@layer components {
+    .input {
+        @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:bg-slate-50 disabled:text-slate-400;
+    }
+    .select {
+        @apply input appearance-none bg-no-repeat pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.65rem center;
+        background-size: 16px;
+    }
+    .label {
+        @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+    }
+    .th {
+        @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500;
+    }
+    .td {
+        @apply px-4 py-3 text-sm text-slate-700;
+    }
+    .card {
+        @apply rounded-2xl border border-slate-200 bg-white shadow-card;
+    }
+    .link {
+        @apply font-medium text-indigo-600 hover:text-indigo-700 hover:underline;
+    }
+    .step-number {
+        @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white;
+    }
+}
+
+@layer utilities {
+    .scrollbar-thin {
+        scrollbar-width: thin;
+    }
+}
+
+/* The email editor */
+.email-editor .ql-toolbar.ql-snow {
+    @apply rounded-t-xl border-slate-300 bg-slate-50 font-sans;
+}
+.email-editor .ql-container.ql-snow {
+    @apply rounded-b-xl border-slate-300 text-[15px];
+    min-height: 300px;
+}
+.email-editor .ql-editor {
+    min-height: 300px;
+}
+.email-editor .ql-editor.ql-blank::before {
+    @apply text-slate-400 not-italic;
+}
+.email-editor .ql-snow .ql-stroke {
+    stroke: #475569;
+}
+.email-editor .ql-snow .ql-fill {
+    fill: #475569;
+}
+.email-editor .ql-snow.ql-toolbar button:hover .ql-stroke,
+.email-editor .ql-snow.ql-toolbar button.ql-active .ql-stroke {
+    stroke: #4f46e5;
+}
+.email-editor .ql-snow.ql-toolbar button:hover .ql-fill,
+.email-editor .ql-snow.ql-toolbar button.ql-active .ql-fill {
+    fill: #4f46e5;
+}
+.email-editor .ql-snow .ql-picker {
+    @apply font-sans text-sm;
+}
+.email-editor .ql-snow .ql-picker-label::before {
+    color: #475569;
+}
+.email-editor .ql-snow.ql-toolbar button.ql-active .ql-picker-label::before {
+    color: #4f46e5;
+}
+.email-editor .ql-snow.ql-toolbar button.ql-picker-label {
+    @apply h-9;
+}
+.email-editor .ql-snow.ql-toolbar button {
+    @apply h-9 w-9;
+}
